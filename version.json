@@ -1,7 +1,16 @@
 {
-  "version": "1.0.8",
-  "date": "2026-11-27",
+  "version": "1.0.9",
+  "date": "2026-11-28",
   "notes": [
+    {
+      "v": "1.0.9",
+      "d": "2026-11-28",
+      "n": [
+        "Firmas: elige el color de la firma (azul tinta, negro, azul, rojo, verde, morado u otro)",
+        "Firmas: cargo opcional debajo de la firma, solo aparece si lo escribes",
+        "Evisual recuerda tu color y tu cargo para la próxima firma"
+      ]
+    },
     {
       "v": "1.0.8",
       "d": "2026-11-27",
