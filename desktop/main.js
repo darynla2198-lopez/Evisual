@@ -71,10 +71,13 @@ if (!app.requestSingleInstanceLock()) {
 ipcMain.on('ready', () => { rendererReady = true; pending.splice(0).forEach(sendFile); });
 
 ipcMain.handle('save-dialog', async (e, name, kind) => {
-  const filters = kind === 'png' ? [{ name: 'Imagen PNG', extensions: ['png'] }]
-    : kind === 'jpg' ? [{ name: 'Imagen JPG', extensions: ['jpg', 'jpeg'] }]
-    : kind === 'zip' ? [{ name: 'Archivo ZIP', extensions: ['zip'] }]
-    : [{ name: 'Documento PDF', extensions: ['pdf'] }];
+  const KINDS = {
+    png: ['Imagen PNG', ['png']], jpg: ['Imagen JPG', ['jpg', 'jpeg']], zip: ['Archivo ZIP', ['zip']],
+    docx: ['Documento de Word', ['docx']], xlsx: ['Libro de Excel', ['xlsx']], pptx: ['Presentación de PowerPoint', ['pptx']],
+    xml: ['XML de Project', ['xml']], dxf: ['Dibujo DXF (AutoCAD)', ['dxf']], pdf: ['Documento PDF', ['pdf']]
+  };
+  const [label, exts] = KINDS[kind] || KINDS.pdf;
+  const filters = [{ name: label, extensions: exts }];
   const r = await dialog.showSaveDialog(win, { defaultPath: name, filters });
   return r.canceled ? null : r.filePath;
 });

@@ -273,6 +273,22 @@ textarea{font:16px/1.4 Inter,sans-serif;padding:10px 12px;border:1px solid var(-
 .cb svg.i{width:17px;height:17px}
 .tlay{position:absolute;inset:0;pointer-events:none}
 .tbox{position:absolute;border:0;padding:0;background:transparent;cursor:text;border-radius:2px;pointer-events:auto}
+.olay{position:absolute;inset:0;pointer-events:none;z-index:4}
+.obox{position:absolute;pointer-events:auto;cursor:move;border-radius:2px;touch-action:none}
+.obox:hover{outline:1px dashed rgba(31,94,255,.85);background:rgba(31,94,255,.06)}
+.obox.on{outline:1.5px solid #1f5eff;background:transparent}
+.oh{position:absolute;width:11px;height:11px;background:#fff;border:1.5px solid #1f5eff;border-radius:3px;box-sizing:border-box}
+.oh[data-h=nw]{left:-6px;top:-6px;cursor:nwse-resize}.oh[data-h=ne]{right:-6px;top:-6px;cursor:nesw-resize}.oh[data-h=sw]{left:-6px;bottom:-6px;cursor:nesw-resize}.oh[data-h=se]{right:-6px;bottom:-6px;cursor:nwse-resize}
+.odel{position:absolute;top:-34px;right:-2px;height:26px;padding:0 9px 0 7px;border:0;border-radius:7px;background:#1f5eff;color:#fff;font:600 12px Inter;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.odel svg{width:14px;height:14px}
+.oghost{position:absolute;outline:1.5px dashed #1f5eff;pointer-events:none;z-index:5}
+.oghost canvas{width:100%;height:100%;display:block}
+.ohide{position:absolute;background:rgba(255,255,255,.72);pointer-events:none}
+.xf{display:grid;gap:8px;margin:0 0 14px}
+.xf button{display:grid;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer;font:600 14px Inter}
+.xf button:hover{border-color:var(--acc)}
+.xf button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.xf small{font:400 12.5px/1.35 Inter;color:var(--mute)}
 .tbox:hover{background:rgba(35,70,200,.12);outline:1px solid rgba(35,70,200,.7)}
 .tedit{position:absolute;z-index:3;border:2px solid var(--acc);border-radius:4px;background:#fff;color:#111;padding:0 3px;font-family:Helvetica,Arial,sans-serif;min-width:80px}
 .panes{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
@@ -473,6 +489,7 @@ const TOOLS=[
  ['sign','Firmar','M3 18c3-1 4-9 6.5-9S9 16 11 16s3-4 4.5-4 1 3 3 3H21M3 21.5h18','Firma dibujada o escrita'],
  ['stamp','Sellos','M9.5 3h5v5l-1 4h-3l-1-4zM4 14h16v3.5H4zM6 21h12','Aprobado, revisado y más'],
  ['protect','Proteger','M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM9.5 12l2 2 3.5-4','Contraseña, permisos y ocultar datos'],
+ ['export','Exportar','M14 3h7v7M21 3l-9 9M19 14v6H4V5h6','Word, Excel, PowerPoint, Project y AutoCAD'],
  ['layers','Capas','M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5','Capas, consolidar y optimizar']];
 $('#rail').innerHTML=TOOLS.map(t=>`<button class="tl" data-t="${t[0]}" title="${t[3]}">${ico(t[2])}${t[1]}</button>`).join('');
 $('#rail').addEventListener('click',e=>{const b=e.target.closest('.tl');if(!b)return;setTool(b.dataset.t);if(document.body.classList.contains('pn-off')&&b.dataset.t!=='view'&&!setPanel.told){setPanel.told=1;toast('Las opciones están en el panel derecho, que está oculto. Muéstralo con el botón de la derecha de la barra.')}});
@@ -613,7 +630,7 @@ async function layout(){
 async function paint(el){
  if(el._done)return;el._done=1;const base=S.zoom*96/72,w=el._vp.width,h=el._vp.height;let dpr=Math.min(window.devicePixelRatio||1,2);if(w*h*dpr*dpr>16e6)dpr=Math.sqrt(16e6/(w*h));
  const c=$('canvas',el);c.style.width=w+'px';c.style.height=h+'px';await renderTo(el._p,c,base*dpr,S.ocg);
- drawOv(+el.dataset.n);textLayer(el);annLayer(el);
+ drawOv(+el.dataset.n);textLayer(el);annLayer(el);objLayer(el);
 }
 async function drawThumbs(){
  const g=S.gen,n0=S.doc.numPages,multi=S.srcs.length>1;thumbs.innerHTML=Array.from({length:n0},(_,i)=>`<button class="th${S.sel.has(i+1)?' sel':''}${i+1===S.cur?' cur':''}" data-n="${i+1}">${multi?`<i class="sb" style="background:${scol(i+1)}"></i>`:''}<canvas></canvas>${i+1}</button>`).join('');
@@ -678,7 +695,7 @@ async function textLayer(el){
   lay.insertAdjacentHTML('beforeend',`<button class="tbox" data-i="${i}" title="Clic para editar" style="left:${l}px;top:${t}px;width:${Math.abs(r[2]-r[0])}px;height:${Math.abs(r[3]-r[1])}px"></button>`)});
  if($('.tlay',el))$('.tlay',el).remove();el.appendChild(lay);
 }
-function refreshTL(){$$('.pg',viewer).forEach(el=>el._done&&textLayer(el))}
+function refreshTL(){$$('.pg',viewer).forEach(el=>{if(el._done){textLayer(el);objLayer(el)}})}
 viewer.addEventListener('click',e=>{const b=e.target.closest('.tbox');if(!b)return;e.stopPropagation();const el=b.closest('.pg'),it=el._items[+b.dataset.i];$('.tedit',viewer)?.remove();
  const inp=document.createElement('input');inp.className='tedit';inp.value=it.str;inp.style.left=b.style.left;inp.style.top=b.style.top;inp.style.width=Math.max(parseFloat(b.style.width)+40,120)+'px';inp.style.height=Math.max(parseFloat(b.style.height)+6,28)+'px';inp.style.fontSize=Math.max(12,parseFloat(b.style.height)*.78)+'px';el.appendChild(inp);inp.focus();inp.select();
  inp.style.fontFamily=famCss(TXT.fam);inp.style.fontWeight=TXT.b?700:400;inp.style.fontStyle=TXT.i?'italic':'normal';it.bg=bgAt(el,b);
@@ -695,6 +712,258 @@ function editText(n,it,v){modify(async d=>{const pg=d.getPage(n-1),cut=await cut
 function bgAt(el,b){const c=$('canvas',el);if(!c)return null;try{const k=c.width/el.clientWidth,x0=parseFloat(b.style.left)*k,y0=parseFloat(b.style.top)*k,w=parseFloat(b.style.width)*k,h=parseFloat(b.style.height)*k,x=c.getContext('2d'),pts=[];
  for(let i=0;i<=10;i++){pts.push([x0-2+i*(w+4)/10,y0-2],[x0-2+i*(w+4)/10,y0+h+2])}const cols=pts.map(([px,py])=>{const p=x.getImageData(Math.max(0,Math.min(c.width-1,px|0)),Math.max(0,Math.min(c.height-1,py|0)),1,1).data;return[p[0],p[1],p[2]]});
  const md=i=>cols.map(q=>q[i]).sort((a,b)=>a-b)[cols.length>>1]/255;return[md(0),md(1),md(2)]}catch(e){return null}}
+
+/* ---------- move, resize and delete objects on the page (images, signatures, stamps, text) ---------- */
+const OBJ={sel:null,want:null,pd:null};
+const mmul=(a,b)=>[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3],a[4]*b[0]+a[5]*b[2]+b[4],a[4]*b[1]+a[5]*b[3]+b[5]];
+const minv=m=>{const d=(m[0]*m[3]-m[1]*m[2])||1e-9;return[m[3]/d,-m[1]/d,-m[2]/d,m[0]/d,(m[2]*m[5]-m[3]*m[4])/d,(m[1]*m[4]-m[0]*m[5])/d]};
+const mf=m=>m.map(v=>String(+(+v).toFixed(5))).join(' ');
+/* tokenizer shared by the object tools: calls on(op,argStart,end,args,state) before applying each operator */
+function pdfScan(src,on){const WS=' \t\r\n\f\0',DL='()<>[]{}/%',n=src.length;let i=0,ops=[],argS=-1;
+ const G={ctm:[1,0,0,1,0,0],gs:[],tm:[1,0,0,1,0,0],tlm:[1,0,0,1,0,0],TL:0,pos:true},num=k=>parseFloat(ops[ops.length-k])||0;
+ const tstar=()=>{G.tlm=mmul([1,0,0,1,0,-G.TL],G.tlm);G.tm=[...G.tlm];G.pos=true};
+ while(i<n){const c=src[i];
+  if(WS.includes(c)){i++;continue}
+  if(c==='%'){while(i<n&&src[i]!=='\n'&&src[i]!=='\r')i++;continue}
+  const st=i;
+  if(c==='('){let d=1;i++;while(i<n&&d){const h=src[i];if(h==='\\')i+=2;else{if(h==='(')d++;else if(h===')')d--;i++}}if(argS<0)argS=st;ops.push('s');continue}
+  if(c==='<'&&src[i+1]==='<'){i+=2;if(argS<0)argS=st;ops.push('<<');continue}
+  if(c==='>'&&src[i+1]==='>'){i+=2;ops.push('>>');continue}
+  if(c==='<'){const k=src.indexOf('>',i);i=k<0?n:k+1;if(argS<0)argS=st;ops.push('h');continue}
+  if('[]{}'.includes(c)){i++;if(argS<0)argS=st;ops.push(c);continue}
+  let j=i+(c==='/'?1:0);while(j<n&&!WS.includes(src[j])&&!DL.includes(src[j]))j++;if(j===i){i++;continue}
+  const t=src.slice(i,j);i=j;
+  if(c==='/'||/^[+\-.\d]/.test(t)||t==='true'||t==='false'||t==='null'){if(argS<0)argS=st;ops.push(t);continue}
+  if(t==='ID'){const m=/\sEI(?=\s|$)/g;m.lastIndex=i;const r=m.exec(src);i=r?r.index+3:n}
+  const a0=argS<0?st:argS;on(t,a0,i,ops,G);
+  if(t==='q')G.gs.push(G.ctm);else if(t==='Q')G.ctm=G.gs.pop()||G.ctm;
+  else if(t==='cm')G.ctm=mmul([num(6),num(5),num(4),num(3),num(2),num(1)],G.ctm);
+  else if(t==='BT'){G.tm=[1,0,0,1,0,0];G.tlm=[...G.tm];G.pos=true}
+  else if(t==='Td'||t==='TD'){if(t==='TD')G.TL=-num(1);G.tlm=mmul([1,0,0,1,num(2),num(1)],G.tlm);G.tm=[...G.tlm];G.pos=true}
+  else if(t==='Tm'){G.tlm=[num(6),num(5),num(4),num(3),num(2),num(1)];G.tm=[...G.tlm];G.pos=true}
+  else if(t==='T*')tstar();else if(t==='TL')G.TL=num(1);
+  else if(t==='Tj'||t==='TJ'||t==="'"||t==='"'){if(t!=='Tj'&&t!=='TJ')tstar();G.pos=false}
+  ops=[];argS=-1}}
+const boxOf=m=>{const xs=[m[4],m[0]+m[4],m[2]+m[4],m[0]+m[2]+m[4]],ys=[m[5],m[1]+m[5],m[3]+m[5],m[1]+m[3]+m[5]];return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
+function scanImgs(src,names){const out=[];let k=0;pdfScan(src,(t,a0,e,ops,G)=>{if(t==='Do'&&names.has(ops[0]))out.push({k:k++,name:ops[0],r:boxOf(G.ctm)})});return out}
+/* A is a page-space transform; the image keeps its own matrix and gets A on top */
+function moveImgSrc(src,names,k,A){let out='',seg=0,c=0,hit=0;
+ pdfScan(src,(t,a0,e,ops,G)=>{if(t!=='Do'||!names.has(ops[0]))return;if(c++!==k)return;hit=1;
+  out+=src.slice(seg,a0)+(A?` q ${mf(mmul(mmul(G.ctm,A),minv(G.ctm)))} cm ${ops[0]} Do Q `:' ');seg=e});
+ return hit?out+src.slice(seg):null}
+/* wrap the text run of a pdf.js item in its own q … cm … Q so it moves with its original font */
+function moveTextSrc(src,it,A){let out='',seg=0,hits=0,open=false,prev=false,rest=[];
+ const tol=Math.max(1,it.h*.35),at=(tm,ctm)=>{const m=mmul(tm,ctm);return Math.abs(m[5]-it.y)<tol&&m[4]>=it.x-1.5&&m[4]<it.x+Math.max(it.w,1)-.5};
+ const RS=new Set(['Tf','Tc','Tw','Tz','TL','Ts','Tr','rg','RG','g','G','k','K','cs','CS','sc','SC','scn','SCN','gs','w','d','J','j','M','ri','i']);
+ const close=(a0,G)=>{out+=src.slice(seg,a0)+` ET Q ${rest.join(' ')} BT ${mf(G.tlm)} Tm `;seg=a0;open=false;rest=[]};
+ pdfScan(src,(t,a0,e,ops,G)=>{
+  if(t==='Tj'||t==='TJ'||t==="'"||t==='"'){let pos=G.pos,tm=G.tm;if(t!=='Tj'&&t!=='TJ'){tm=mmul([1,0,0,1,0,-G.TL],G.tlm);pos=true}
+   const hit=pos?at(tm,G.ctm):prev;
+   if(hit){hits++;if(!open){out+=src.slice(seg,a0)+` ET q ${mf(mmul(mmul(G.ctm,A),minv(G.ctm)))} cm BT ${mf(G.tlm)} Tm `;seg=a0;open=true;rest=[]}}
+   else if(open)close(a0,G);
+   prev=hit;return}
+  if(t==='ET'&&open){out+=src.slice(seg,a0)+` ET Q ${rest.join(' ')} BT `;seg=a0;open=false;rest=[];return}
+  if(open&&RS.has(t))rest.push(src.slice(a0,e))});
+ if(!hits)return null;return out+src.slice(seg)+(open?' ET Q BT ET':'')}
+async function pageSrc(d,pg){const cx=d.context,C=pg.node.Contents();if(!C)return null;const list=C instanceof L.PDFArray?Array.from({length:C.size()},(_,i)=>cx.lookup(C.get(i))):[C],parts=[];
+ for(const st of list){const b=await streamBytes(st);if(!b)return null;parts.push(l1(b))}return parts.join('\n')}
+const putSrc=(d,pg,s)=>pg.node.set(L.PDFName.of('Contents'),d.context.register(d.context.flateStream(u8(s))));
+function imgNames(d,pg){const out=new Set();try{const R=pg.node.Resources(),X=R&&R.lookup(L.PDFName.of('XObject'));if(!(X instanceof L.PDFDict))return out;
+ for(const [k,v] of X.entries()){const o=d.context.lookup(v),st=o&&o.dict&&o.dict.lookup(L.PDFName.of('Subtype'));if(st&&st.toString()==='/Image')out.add(k.toString())}}catch(e){}return out}
+async function plDoc(){if(!OBJ.pd||OBJ.pd.b!==S.bytes)OBJ.pd={b:S.bytes,d:L.PDFDocument.load(S.bytes,{ignoreEncryption:true})};return OBJ.pd.d}
+const objMode=()=>S.tool==='text'&&TXT.mode==='move'?'all':S.tool==='sign'||S.tool==='stamp'?'img':null;
+async function pageObjs(n,mode){const d=await plDoc(),pg=d.getPage(n-1),src=await pageSrc(d,pg),{width:W,height:H}=pg.getSize(),out=[];
+ if(src)scanImgs(src,imgNames(d,pg)).forEach(o=>{const a=(o.r[2]-o.r[0])*(o.r[3]-o.r[1]);if(a<W*H*.85&&o.r[2]-o.r[0]>2&&o.r[3]-o.r[1]>2)out.push({kind:'img',k:o.k,r:o.r})});
+ if(mode==='all'){const tc=await (await S.doc.getPage(n)).getTextContent();tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const [a,b,c,dd,x,y]=it.transform;if(Math.abs(b)>.01||Math.abs(c)>.01)return;const h=it.height||Math.abs(dd);
+  out.push({kind:'txt',it:{str:it.str,x,y,w:it.width,h},r:[x,y-h*.24,x+it.width,y+h*.92]})})}
+ return out}
+const vrect=(vp,r)=>{const v=vp.convertToViewportRectangle(r);return[Math.min(v[0],v[2]),Math.min(v[1],v[3]),Math.abs(v[2]-v[0]),Math.abs(v[3]-v[1])]};
+async function objLayer(el){$('.olay',el)?.remove();const mode=objMode();if(!mode||!el._vp||!S.bytes)return;const n=+el.dataset.n,g=S.gen;
+ let objs=[];try{objs=await pageObjs(n,mode)}catch(e){console.warn(e)}
+ if(g!==S.gen||objMode()!==mode)return;$('.olay',el)?.remove();const lay=document.createElement('div');lay.className='olay';el._objs=objs;
+ objs.forEach((o,i)=>{const [l,t,w,h]=vrect(el._vp,o.r);lay.insertAdjacentHTML('beforeend',`<div class="obox ${o.kind}" data-i="${i}" title="${o.kind==='img'?'Arrastra para mover · esquinas para cambiar el tamaño':'Arrastra para mover el texto'}" style="left:${l}px;top:${t}px;width:${Math.max(w,6)}px;height:${Math.max(h,6)}px"></div>`)});
+ el.appendChild(lay);
+ const W=OBJ.want;if(W&&W.n===n){OBJ.want=null;let best=-1;
+  if(W.last){objs.forEach((o,i)=>{if(o.kind==='img'&&(best<0||o.k>objs[best].k))best=i})}
+  else{let bd=1e9;const cx=(W.r[0]+W.r[2])/2,cy=(W.r[1]+W.r[3])/2;objs.forEach((o,i)=>{if(o.kind!==W.kind)return;const dd=Math.hypot((o.r[0]+o.r[2])/2-cx,(o.r[1]+o.r[3])/2-cy)+Math.abs((o.r[2]-o.r[0])-(W.r[2]-W.r[0]));if(dd<bd){bd=dd;best=i}});if(bd>40)best=-1}
+  if(best>=0)selObj(el,best)}}
+function clearSel(){$$('.obox.on',viewer).forEach(b=>{b.classList.remove('on');b.innerHTML=''});OBJ.sel=null}
+function selObj(el,i){clearSel();const b=$(`.obox[data-i="${i}"]`,el);if(!b)return;const o=el._objs[i];OBJ.sel={el,n:+el.dataset.n,i,o};b.classList.add('on');
+ b.innerHTML=(o.kind==='img'?['nw','ne','sw','se'].map(h=>`<i class="oh" data-h="${h}"></i>`).join(''):'')+`<button class="odel" title="Borrar (Supr)">${ico('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}Borrar</button>`}
+async function objCommit(sel,A,r){const {n,o}=sel,isImg=o.kind==='img',b0=S.bytes;OBJ.want={n,kind:o.kind,r};
+ await modify(async d=>{const pg=d.getPage(n-1),src=await pageSrc(d,pg);if(src==null)throw new Error('esta página usa un formato que Evisual aún no puede mover');
+  const out=isImg?moveImgSrc(src,imgNames(d,pg),o.k,A):moveTextSrc(src,o.it,A);if(out==null)throw new Error('no se encontró el elemento en la página');putSrc(d,pg,out)},
+  isImg?(S.tool==='sign'?'Firma ajustada':S.tool==='stamp'?'Sello ajustado':'Imagen ajustada'):'Texto movido');
+ if(S.bytes===b0){OBJ.want=null;$$('.pg',viewer).forEach(el=>el._done&&objLayer(el))}}
+function objDelete(){const s=OBJ.sel;if(!s)return;const {n,o}=s;clearSel();
+ modify(async d=>{const pg=d.getPage(n-1);if(o.kind==='img'){const src=await pageSrc(d,pg),out=src==null?null:moveImgSrc(src,imgNames(d,pg),o.k,null);if(out==null)throw new Error('no se pudo borrar este elemento');putSrc(d,pg,out)}
+  else if(!(await cutTextOnPage(d,pg,o.it)))throw new Error('no se pudo borrar este texto')},o.kind==='img'?(S.tool==='sign'?'Firma borrada':'Imagen borrada'):'Texto borrado')}
+let ODR=null;
+viewer.addEventListener('pointerdown',e=>{const b=e.target.closest('.obox');if(!b||e.button)return;const el=b.closest('.pg'),i=+b.dataset.i;
+ if(e.target.closest('.odel')){e.preventDefault();e.stopPropagation();objDelete();return}
+ if(!OBJ.sel||OBJ.sel.el!==el||OBJ.sel.i!==i)selObj(el,i);const h=e.target.closest('.oh');e.preventDefault();e.stopPropagation();
+ const R=el.getBoundingClientRect(),l=parseFloat(b.style.left),t=parseFloat(b.style.top),w=parseFloat(b.style.width),hh=parseFloat(b.style.height);
+ ODR={el,b,h:h?h.dataset.h:null,x0:e.clientX,y0:e.clientY,R,l,t,w,hh,nl:l,nt:t,nw:w,nh:hh,moved:false,ghost:null}});
+addEventListener('pointermove',e=>{const D=ODR;if(!D)return;const dx=e.clientX-D.x0,dy=e.clientY-D.y0;if(!D.moved&&Math.hypot(dx,dy)<3)return;
+ if(!D.moved){D.moved=true;const c=$('canvas',D.el),k=c.width/D.el.clientWidth,g=document.createElement('div');g.className='oghost';const gc=document.createElement('canvas');gc.width=Math.max(1,Math.round(D.w*k));gc.height=Math.max(1,Math.round(D.hh*k));
+  try{gc.getContext('2d').drawImage(c,D.l*k,D.t*k,D.w*k,D.hh*k,0,0,gc.width,gc.height)}catch(x){}g.appendChild(gc);const hd=document.createElement('div');hd.className='ohide';Object.assign(hd.style,{left:D.l+'px',top:D.t+'px',width:D.w+'px',height:D.hh+'px'});
+  D.b.parentNode.append(hd,g);D.ghost=g;D.hide=hd;D.b.style.visibility='hidden'}
+ if(!D.h){D.nl=D.l+dx;D.nt=D.t+dy;D.nw=D.w;D.nh=D.hh}
+ else{const ax=D.h.includes('w')?D.l+D.w:D.l,ay=D.h.includes('n')?D.t+D.hh:D.t,cx=D.h.includes('w')?D.l:D.l+D.w,cy=D.h.includes('n')?D.t:D.t+D.hh,px=cx+dx,py=cy+dy,vx=cx-ax,vy=cy-ay;
+  const s=Math.max(.08,((px-ax)*vx+(py-ay)*vy)/(vx*vx+vy*vy||1));D.nw=D.w*s;D.nh=D.hh*s;D.nl=D.h.includes('w')?ax-D.nw:ax;D.nt=D.h.includes('n')?ay-D.nh:ay}
+ Object.assign(D.ghost.style,{left:D.nl+'px',top:D.nt+'px',width:D.nw+'px',height:D.nh+'px'})});
+addEventListener('pointerup',()=>{const D=ODR;ODR=null;if(!D||!D.moved)return;D.ghost.remove();D.hide.remove();D.b.style.visibility='';
+ const sel=OBJ.sel;if(!sel)return;const vp=D.el._vp,s=D.nw/D.w;if(Math.abs(D.nl-D.l)<1&&Math.abs(D.nt-D.t)<1&&Math.abs(s-1)<.01)return;
+ const P=vp.convertToPdfPoint(D.l,D.t),Q=vp.convertToPdfPoint(D.nl,D.nt),A=[s,0,0,s,Q[0]-s*P[0],Q[1]-s*P[1]],r=sel.o.r,c=[[r[0],r[1]],[r[2],r[3]]].map(([x,y])=>[x*s+A[4],y*s+A[5]]);
+ Object.assign(D.b.style,{left:D.nl+'px',top:D.nt+'px',width:D.nw+'px',height:D.nh+'px'});
+ objCommit(sel,A,[Math.min(c[0][0],c[1][0]),Math.min(c[0][1],c[1][1]),Math.max(c[0][0],c[1][0]),Math.max(c[0][1],c[1][1])])});
+viewer.addEventListener('click',e=>{if(!objMode())return;if(e.target.closest('.obox')){e.stopPropagation();return}
+ if(OBJ.sel&&e.target.closest('.pg')){clearSel();e.stopPropagation()}},true);
+addEventListener('keydown',e=>{if(!OBJ.sel||!objMode())return;const tg=document.activeElement;if(tg&&/INPUT|TEXTAREA|SELECT/.test(tg.tagName))return;
+ if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();objDelete()}else if(e.key==='Escape'){clearSel()}});
+
+/* ---------- export to Word, Excel, PowerPoint, Project (XML) and AutoCAD (DXF) ---------- */
+const XP={f:'docx',wm:'text',one:false,unit:'m',range:''};
+const XFMT=[['docx','Word','.docx','Texto editable o páginas como imagen'],['xlsx','Excel','.xlsx','Tablas en filas y columnas'],['pptx','PowerPoint','.pptx','Una diapositiva por página'],['mpp','Project','.xml','Cronogramas: tareas con fechas'],['dxf','AutoCAD','.dxf','Planos: líneas y textos a escala']];
+const xe=s=>String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F￾￿]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const NSR='http://schemas.openxmlformats.org/officeDocument/2006/relationships',NSPR='http://schemas.openxmlformats.org/package/2006/relationships';
+const rels=list=>XH+`<Relationships xmlns="${NSPR}">${list.map(([id,t,tg])=>`<Relationship Id="${id}" Type="${NSR}/${t}" Target="${tg}"/>`).join('')}</Relationships>`;
+const zf=(name,data)=>({name,blob:data instanceof Blob?data:new Blob([data])});
+function xPages(){const N=S.doc.numPages,s=(XP.range||'').trim();const set=s?parseRange(s):null;return Array.from({length:N},(_,i)=>i+1).filter(n=>!set||set.has(n))}
+/* lines of text with their cells, from pdf.js text positions */
+async function pageLines(n){const p=await S.doc.getPage(n),tc=await p.getTextContent(),its=[];
+ tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const [a,b,,d,x,y]=it.transform;const h=Math.abs(it.height||Math.hypot(b,d)||Math.abs(d))||10;its.push({s:it.str,x,y,w:it.width,h,bold:/bold|black|heavy|semibold/i.test((tc.styles[it.fontName]||{}).fontFamily||'')||/bold|black|heavy/i.test(it.fontName||'')})});
+ its.sort((p,q)=>q.y-p.y||p.x-q.x);const lines=[];
+ for(const it of its){const L0=lines.find(l=>Math.abs(l.y-it.y)<Math.min(l.h,it.h)*.5);if(L0){L0.items.push(it);L0.h=Math.max(L0.h,it.h)}else lines.push({y:it.y,h:it.h,items:[it]})}
+ lines.sort((p,q)=>q.y-p.y);
+ for(const l of lines){l.items.sort((p,q)=>p.x-q.x);const cells=[];let cur=null;
+  for(const it of l.items){const gap=cur?it.x-(cur.x+cur.w):0;if(cur&&gap<it.h*1.4){cur.s+=(gap>it.h*.12&&!/\s$/.test(cur.s)&&!/^\s/.test(it.s)?' ':'')+it.s;cur.w=it.x+it.w-cur.x;cur.bold=cur.bold&&it.bold}else{cur={s:it.s,x:it.x,w:it.w,h:it.h,bold:it.bold};cells.push(cur)}}
+  l.cells=cells.map(c=>({...c,s:c.s.replace(/\s+/g,' ').trim()})).filter(c=>c.s);l.x=l.cells.length?l.cells[0].x:0;l.text=l.cells.map(c=>c.s).join('\t')}
+ const v=p.getViewport({scale:1});return{lines:lines.filter(l=>l.cells.length),w:v.width,h:v.height}}
+async function pageJpeg(n,dpi){const p=await S.doc.getPage(n),v=p.getViewport({scale:1});let k=dpi/72;if(Math.max(v.width,v.height)*k>4200)k=4200/Math.max(v.width,v.height);
+ const c=document.createElement('canvas');await renderTo(p,c,k,S.ocg);const x=document.createElement('canvas');x.width=c.width;x.height=c.height;const g=x.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,x.width,x.height);g.drawImage(c,0,0);
+ return{bytes:bytesOf(x,'image/jpeg',.9),w:v.width,h:v.height}}
+async function toDocx(pages){const ct=[],media=[],rl=[],body=[];const first=(await S.doc.getPage(pages[0])).getViewport({scale:1});
+ const pw=Math.round(first.width*20),ph=Math.round(first.height*20);
+ if(XP.wm==='img'){for(const [i,n] of pages.entries()){setBusy(`Preparando la página ${n} para Word…`);const im=await pageJpeg(n,150),id='rId'+(i+1);media.push(zf(`word/media/p${n}.jpeg`,im.bytes));rl.push([id,'image',`media/p${n}.jpeg`]);
+   let cx=im.w*12700,cy=im.h*12700;const mx=first.width*12700*.98,my=first.height*12700*.97,k=Math.min(mx/cx,my/cy,1);cx=Math.round(cx*k);cy=Math.round(cy*k);
+   body.push(`<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r>${i?'<w:br w:type="page"/>':''}<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${i+1}" name="Pagina ${n}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${i+1}" name="p${n}.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`)}}
+ else{let any=false;for(const [i,n] of pages.entries()){setBusy(`Leyendo el texto de la página ${n}…`);const pl=await pageLines(n);if(i)body.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+   const minx=Math.min(...pl.lines.map(l=>l.x),1e9);let py=null;
+   for(const l of pl.lines){any=true;if(py!=null&&py-l.y>l.h*2.2)body.push('<w:p/>');py=l.y;const ind=Math.max(0,Math.min(7200,Math.round((l.x-minx)*20))),sz=Math.max(12,Math.min(144,Math.round(l.h*2)));
+    body.push(`<w:p><w:pPr><w:spacing w:before="0" w:after="40"/>${ind>60?`<w:ind w:left="${ind}"/>`:''}</w:pPr>${l.cells.map((c,j)=>`<w:r><w:rPr>${c.bold?'<w:b/>':''}<w:sz w:val="${sz}"/></w:rPr>${j?'<w:tab/>':''}<w:t xml:space="preserve">${xe(c.s)}</w:t></w:r>`).join('')}</w:p>`)}}
+  if(!any)throw new Error('este PDF no tiene texto (parece escaneado). Elige "Páginas como imagen"')}
+ const mg=XP.wm==='img'?0:1134;
+ const doc=XH+`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${NSR}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body.join('')}<w:sectPr><w:pgSz w:w="${pw}" w:h="${ph}"${pw>ph?' w:orient="landscape"':''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+ return makeZip([zf('[Content_Types].xml',XH+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`),
+  zf('_rels/.rels',rels([['rId1','officeDocument','word/document.xml']])),zf('word/document.xml',doc),zf('word/_rels/document.xml.rels',rels(rl)),...media])}
+function xNum(s){const t=s.replace(/\s/g,'');if(!/^-?[\d.,]*\d[\d.,]*%?$/.test(t)||/%$/.test(t))return null;let v=t;const dc=(v.match(/,/g)||[]).length,dd=(v.match(/\./g)||[]).length;
+ if(dc&&dd){v=v.lastIndexOf(',')>v.lastIndexOf('.')?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'')}
+ else if(dc){v=dc===1&&!/,\d{3}$/.test(v)?v.replace(',','.'):v.replace(/,/g,'')}
+ else if(dd>1)v=v.replace(/\./g,'');const n=Number(v);return isFinite(n)?n:null}
+const colName=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+function sheetXml(rows){const cols=[];const data=rows.map((r,ri)=>`<row r="${ri+1}">${r.map((c,ci)=>{if(c==null||c==='')return'';const s=String(c.s);cols[ci]=Math.max(cols[ci]||6,Math.min(60,s.length+2));const ref=colName(ci)+(ri+1),n=xNum(s),st=c.bold?' s="1"':'',dt=/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(s)?xDates(s)[0]:null;
+  if(dt)return`<c r="${ref}" s="2"><v>${Math.round(dt/864e5)+25569}</v></c>`;
+  return n!=null?`<c r="${ref}"${st}><v>${n}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(s)}</t></is></c>`}).join('')}</row>`).join('');
+ return XH+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NSR}">${cols.length?`<cols>${cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w||8}" customWidth="1"/>`).join('')}</cols>`:''}<sheetData>${data}</sheetData></worksheet>`}
+function gridOf(lines){const cols=[];
+ lines.filter(l=>l.cells.length>1).forEach(l=>l.cells.forEach(c=>{const a=c.x,b=c.x+Math.max(c.w,1);let k=cols.find(q=>a<q.b-1&&b>q.a+1);if(k){k.a=Math.min(k.a,a);k.b=Math.max(k.b,b)}else cols.push({a,b})}));
+ for(let m=true;m;){m=false;cols.sort((p,q)=>p.a-q.a);for(let i=0;i+1<cols.length;i++)if(cols[i+1].a<cols[i].b-1){cols[i].b=Math.max(cols[i].b,cols[i+1].b);cols.splice(i+1,1);m=true;break}}
+ if(!cols.length)cols.push({a:0,b:1e9});
+ return lines.map(l=>{const row=[];l.cells.forEach(c=>{const a=c.x,b=c.x+Math.max(c.w,1);let bi=0,bv=-1e9;cols.forEach((q,i)=>{const ov=Math.min(b,q.b)-Math.max(a,q.a),v=ov>0?ov:-Math.min(Math.abs(a-q.a),Math.abs(a-q.b))-1e4;if(v>bv){bv=v;bi=i}});while(row[bi]!=null)bi++;row[bi]=c});for(let i=0;i<row.length;i++)if(row[i]==null)row[i]='';return row})}
+async function toXlsx(pages){const sheets=[];let all=[];
+ for(const n of pages){setBusy(`Leyendo la tabla de la página ${n}…`);const pl=await pageLines(n),g=gridOf(pl.lines);if(XP.one){if(all.length&&g.length)all.push([]);all=all.concat(g)}else sheets.push({name:'Página '+n,rows:g})}
+ if(XP.one)sheets.push({name:'Datos',rows:all});if(!sheets.some(s=>s.rows.length))throw new Error('este PDF no tiene texto (parece escaneado)');
+ const ct=sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+ const styles=XH+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+ return makeZip([zf('[Content_Types].xml',XH+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${ct}</Types>`),
+  zf('_rels/.rels',rels([['rId1','officeDocument','xl/workbook.xml']])),
+  zf('xl/workbook.xml',XH+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NSR}"><sheets>${sheets.map((s,i)=>`<sheet name="${xe(s.name.slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`),
+  zf('xl/_rels/workbook.xml.rels',rels([...sheets.map((s,i)=>['rId'+(i+1),'worksheet',`worksheets/sheet${i+1}.xml`]),['rId'+(sheets.length+1),'styles','styles.xml']])),
+  zf('xl/styles.xml',styles),...sheets.map((s,i)=>zf(`xl/worksheets/sheet${i+1}.xml`,sheetXml(s.rows)))])}
+async function toPptx(pages){const NS=`xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${NSR}" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"`;
+ const grp='<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+ const v1=(await S.doc.getPage(pages[0])).getViewport({scale:1});let k=Math.min(1,4000/Math.max(v1.width,v1.height));if(Math.min(v1.width,v1.height)*k<72)k=72/Math.min(v1.width,v1.height);
+ const SW=Math.round(v1.width*k*12700),SH=Math.round(v1.height*k*12700),files=[];
+ for(const [i,n] of pages.entries()){setBusy(`Preparando la diapositiva ${i+1} de ${pages.length}…`);const im=await pageJpeg(n,150),s=Math.min(SW/(im.w*12700),SH/(im.h*12700)),cx=Math.round(im.w*12700*s),cy=Math.round(im.h*12700*s);
+  files.push(zf(`ppt/media/image${i+1}.jpeg`,im.bytes),zf(`ppt/slides/slide${i+1}.xml`,XH+`<p:sld ${NS}><p:cSld><p:spTree>${grp}<p:pic><p:nvPicPr><p:cNvPr id="2" name="Pagina ${n}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${Math.round((SW-cx)/2)}" y="${Math.round((SH-cy)/2)}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`),
+   zf(`ppt/slides/_rels/slide${i+1}.xml.rels`,rels([['rId1','slideLayout','../slideLayouts/slideLayout1.xml'],['rId2','image',`../media/image${i+1}.jpeg`]])))}
+ const sc=c=>`<a:srgbClr val="${c}"/>`,ph='<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
+ const theme=XH+`<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Evisual"><a:themeElements><a:clrScheme name="Evisual"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:dk2>${sc('1F2937')}</a:dk2><a:lt2>${sc('F3F4F6')}</a:lt2><a:accent1>${sc('1F5EFF')}</a:accent1><a:accent2>${sc('0E7C86')}</a:accent2><a:accent3>${sc('1D7A46')}</a:accent3><a:accent4>${sc('C98A00')}</a:accent4><a:accent5>${sc('E8471C')}</a:accent5><a:accent6>${sc('7B3FB5')}</a:accent6><a:hlink>${sc('1F5EFF')}</a:hlink><a:folHlink>${sc('7B3FB5')}</a:folHlink></a:clrScheme><a:fontScheme name="Evisual"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Evisual"><a:fillStyleLst>${ph+ph+ph}</a:fillStyleLst><a:lnStyleLst>${[6350,12700,19050].map(w=>`<a:ln w="${w}">${ph}</a:ln>`).join('')}</a:lnStyleLst><a:effectStyleLst>${'<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${ph+ph+ph}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
+ return makeZip([zf('[Content_Types].xml',XH+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>${pages.map((_,i)=>`<Override PartName="/ppt/slides/slide${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('')}</Types>`),
+  zf('_rels/.rels',rels([['rId1','officeDocument','ppt/presentation.xml']])),
+  zf('ppt/presentation.xml',XH+`<p:presentation ${NS} saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${pages.map((_,i)=>`<p:sldId id="${256+i}" r:id="rId${i+3}"/>`).join('')}</p:sldIdLst><p:sldSz cx="${SW}" cy="${SH}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`),
+  zf('ppt/_rels/presentation.xml.rels',rels([['rId1','slideMaster','slideMasters/slideMaster1.xml'],['rId2','theme','theme/theme1.xml'],...pages.map((_,i)=>['rId'+(i+3),'slide',`slides/slide${i+1}.xml`])])),
+  zf('ppt/slideMasters/slideMaster1.xml',XH+`<p:sldMaster ${NS}><p:cSld><p:spTree>${grp}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>`),
+  zf('ppt/slideMasters/_rels/slideMaster1.xml.rels',rels([['rId1','slideLayout','../slideLayouts/slideLayout1.xml'],['rId2','theme','../theme/theme1.xml']])),
+  zf('ppt/slideLayouts/slideLayout1.xml',XH+`<p:sldLayout ${NS} type="blank" preserve="1"><p:cSld name="En blanco"><p:spTree>${grp}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`),
+  zf('ppt/slideLayouts/_rels/slideLayout1.xml.rels',rels([['rId1','slideMaster','../slideMasters/slideMaster1.xml']])),
+  zf('ppt/theme/theme1.xml',theme),...files])}
+/* Project: MS Project XML (MSPDI). Rows with dates become manually scheduled tasks. */
+const MES={ene:1,feb:2,mar:3,abr:4,may:5,jun:6,jul:7,ago:8,sep:9,set:9,oct:10,nov:11,dic:12,jan:1,apr:4,aug:8,dec:12};
+function xDates(s){const out=[];let m;const re=/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b|\b(\d{4})-(\d{1,2})-(\d{1,2})\b|\b(\d{1,2})\s+([a-zA-Zé]{3})[a-zé]*\.?\s+(\d{2,4})\b/g;
+ while((m=re.exec(s))){let d,mo,y;if(m[1]){d=+m[1];mo=+m[2];y=+m[3]}else if(m[4]){y=+m[4];mo=+m[5];d=+m[6]}else{d=+m[7];mo=MES[m[8].toLowerCase().slice(0,3)];y=+m[9]}
+  if(y<100)y+=2000;if(mo>=1&&mo<=12&&d>=1&&d<=31&&y>1900&&y<2200)out.push(new Date(Date.UTC(y,mo-1,d)))}return out}
+const isoD=(d,h)=>d.toISOString().slice(0,10)+`T${h}:00:00`;
+function bizDays(a,b){let n=0;const d=new Date(a);while(d<=b){const w=d.getUTCDay();if(w&&w<6)n++;d.setUTCDate(d.getUTCDate()+1)}return Math.max(1,n)}
+async function toProject(pages){const rows=[];
+ for(const n of pages){setBusy(`Buscando tareas en la página ${n}…`);const pl=await pageLines(n);
+  for(const l of pl.lines){const ds=xDates(l.text);if(!ds.length)continue;const nameCell=l.cells.filter(c=>/[a-záéíóúñ]{3}/i.test(c.s)&&!xDates(c.s).length&&!/^\s*\d+([.,]\d+)?\s*(d|días?|dias?|days?|sem\w*|h|hrs?|horas?|mes\w*)\s*\??$/i.test(c.s)).sort((a,b)=>b.s.length-a.s.length)[0];
+   if(!nameCell)continue;const st=ds[0],fi=ds[1]&&ds[1]>=ds[0]?ds[1]:ds[0];rows.push({name:nameCell.s,x:nameCell.x,st,fi})}}
+ if(!rows.length)throw new Error('no se encontraron filas con fechas (por ejemplo 05/01/2026). Este formato es para cronogramas');
+ const minx=Math.min(...rows.map(r=>r.x)),start=new Date(Math.min(...rows.map(r=>+r.st))),wd=[1,2,3,4,5,6,7].map(d=>`<WeekDay><DayType>${d}</DayType><DayWorking>${d===1||d===7?0:1}</DayWorking>${d===1||d===7?'':'<WorkingTimes><WorkingTime><FromTime>08:00:00</FromTime><ToTime>12:00:00</ToTime></WorkingTime><WorkingTime><FromTime>13:00:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime></WorkingTimes>'}</WeekDay>`).join('');
+ const title=S.name.replace(/\.pdf$/i,'');
+ const tasks=rows.map((r,i)=>{const lv=Math.max(1,Math.min(9,1+Math.round((r.x-minx)/14))),dur=`PT${bizDays(r.st,r.fi)*8}H0M0S`;
+  return`<Task><UID>${i+1}</UID><ID>${i+1}</ID><Name>${xe(r.name)}</Name><Type>1</Type><IsNull>0</IsNull><OutlineLevel>${lv}</OutlineLevel><Manual>1</Manual><Start>${isoD(r.st,'08')}</Start><Finish>${isoD(r.fi,'17')}</Finish><ManualStart>${isoD(r.st,'08')}</ManualStart><ManualFinish>${isoD(r.fi,'17')}</ManualFinish><Duration>${dur}</Duration><ManualDuration>${dur}</ManualDuration><DurationFormat>7</DurationFormat><Milestone>${+r.st===+r.fi&&/hito|inicio|fin\b|entrega/i.test(r.name)?1:0}</Milestone></Task>`}).join('');
+ return new Blob([XH+`<Project xmlns="http://schemas.microsoft.com/project"><Name>${xe(title)}.xml</Name><Title>${xe(title)}</Title><ScheduleFromStart>1</ScheduleFromStart><StartDate>${isoD(start,'08')}</StartDate><DefaultStartTime>08:00:00</DefaultStartTime><DefaultFinishTime>17:00:00</DefaultFinishTime><MinutesPerDay>480</MinutesPerDay><MinutesPerWeek>2400</MinutesPerWeek><DaysPerMonth>20</DaysPerMonth><CalendarUID>1</CalendarUID><NewTasksAreManual>1</NewTasksAreManual><Calendars><Calendar><UID>1</UID><Name>Estándar</Name><IsBaseCalendar>1</IsBaseCalendar><WeekDays>${wd}</WeekDays></Calendar></Calendars><Tasks><Task><UID>0</UID><ID>0</ID><Name>${xe(title)}</Name><Type>1</Type><IsNull>0</IsNull><OutlineLevel>0</OutlineLevel><Summary>1</Summary></Task>${tasks}</Tasks></Project>`],{type:'application/xml'})}
+/* AutoCAD: DXF (R12, ASCII) with paths from the PDF drawing and its texts, at real scale */
+const ACI=[[1,255,0,0],[2,255,255,0],[3,0,255,0],[4,0,255,255],[5,0,0,255],[6,255,0,255],[8,128,128,128],[9,192,192,192],[30,255,127,0]];
+const aciOf=c=>{if(!c)return 7;const [r,g,b]=c;if(Math.max(r,g,b)-Math.min(r,g,b)<24)return r>200?9:r>90?8:7;let bi=7,bd=1e9;ACI.forEach(([i,R,G,B])=>{const d=(r-R)**2+(g-G)**2+(b-B)**2;if(d<bd){bd=d;bi=i}});return bi};
+const rgbOf=a=>{if(!a)return null;if(typeof a[0]==='string'){const h=a[0].replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}return[a[0],a[1],a[2]].map(v=>v<=1&&a.every(q=>q<=1)?v*255:v)};
+const dxfTxt=s=>s.replace(/[^\x20-\x7e]/g,c=>'\\U+'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'));
+async function toDxf(pages){const O=P.OPS,f=25.4/72*(XP.scale||1)/{m:1000,cm:10,mm:1}[XP.unit],out=[];let ox=0,np=0,nt=0;const lay=new Set(['TEXTO']);
+ const E=(...kv)=>{for(let i=0;i<kv.length;i+=2)out.push(kv[i],kv[i+1])};const N=v=>(+v).toFixed(4);
+ for(const n of pages){setBusy(`Leyendo el dibujo de la página ${n}…`);const p=await S.doc.getPage(n),v=p.getViewport({scale:1}),ol=await p.getOperatorList(),fa=ol.fnArray,aa=ol.argsArray;
+  let ctm=[1,0,0,1,0,0],st=[],stroke=null,fill=null,subs=[],cur=null,cpt=[0,0];
+  const T=(x,y)=>[x*ctm[0]+y*ctm[2]+ctm[4],x*ctm[1]+y*ctm[3]+ctm[5]];
+  const flush=col=>{const ly='DIBUJO_'+aciOf(col);for(const s of subs){if(s.pts.length<2)continue;lay.add(ly);np++;E(0,'POLYLINE',8,ly,66,1,70,s.closed?1:0,10,'0.0',20,'0.0',30,'0.0');for(const [x,y] of s.pts)E(0,'VERTEX',8,ly,10,N(x*f+ox),20,N(y*f),30,'0.0');E(0,'SEQEND',8,ly)}subs=[];cur=null};
+  const bez=(p0,p1,p2,p3)=>{for(let k=1;k<=8;k++){const t=k/8,u=1-t;cur.pts.push([u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]])}};
+  for(let i=0;i<fa.length;i++){const fn=fa[i],a=aa[i];
+   if(fn===O.save)st.push([ctm,stroke,fill]);else if(fn===O.restore){const s=st.pop();if(s)[ctm,stroke,fill]=s}
+   else if(fn===O.transform)ctm=mmul(a,ctm);
+   else if(fn===O.paintFormXObjectBegin){st.push([ctm,stroke,fill]);if(a&&a[0])ctm=mmul(a[0],ctm)}else if(fn===O.paintFormXObjectEnd){const s=st.pop();if(s)[ctm,stroke,fill]=s}
+   else if(fn===O.setStrokeRGBColor)stroke=rgbOf(a);else if(fn===O.setFillRGBColor)fill=rgbOf(a);
+   else if(fn===O.setStrokeGray)stroke=[a[0]*255,a[0]*255,a[0]*255];else if(fn===O.setFillGray)fill=[a[0]*255,a[0]*255,a[0]*255];
+   else if(fn===O.constructPath){const [ops,cs]=a;let j=0;
+    for(const op of ops){
+     if(op===O.moveTo){cpt=[cs[j++],cs[j++]];cur={pts:[T(...cpt)],closed:false};subs.push(cur)}
+     else if(op===O.lineTo){cpt=[cs[j++],cs[j++]];if(!cur){cur={pts:[],closed:false};subs.push(cur)}cur.pts.push(T(...cpt))}
+     else if(op===O.curveTo||op===O.curveTo2||op===O.curveTo3){let c1,c2,e;if(op===O.curveTo){c1=[cs[j++],cs[j++]];c2=[cs[j++],cs[j++]];e=[cs[j++],cs[j++]]}else if(op===O.curveTo2){c1=cpt;c2=[cs[j++],cs[j++]];e=[cs[j++],cs[j++]]}else{c1=[cs[j++],cs[j++]];e=[cs[j++],cs[j++]];c2=e}
+      if(!cur){cur={pts:[T(...cpt)],closed:false};subs.push(cur)}bez(T(...cpt),T(...c1),T(...c2),T(...e));cpt=e}
+     else if(op===O.rectangle){const [x,y,w,h]=[cs[j++],cs[j++],cs[j++],cs[j++]];subs.push({pts:[T(x,y),T(x+w,y),T(x+w,y+h),T(x,y+h)],closed:true});cur=null;cpt=[x,y]}
+     else if(op===O.closePath){if(cur)cur.closed=true;cur=null}}}
+   else if(fn===O.stroke||fn===O.closeStroke){if(fn===O.closeStroke&&cur)cur.closed=true;flush(stroke)}
+   else if(fn===O.fill||fn===O.eoFill){subs.forEach(s=>s.closed=true);flush(fill)}
+   else if(fn===O.fillStroke||fn===O.eoFillStroke||fn===O.closeFillStroke||fn===O.closeEOFillStroke){subs.forEach(s=>s.closed=true);flush(stroke||fill)}
+   else if(fn===O.endPath){subs=[];cur=null}}
+  const tc=await p.getTextContent();for(const it of tc.items){if(!it.str||!it.str.trim())continue;const [a,b,c,d,x,y]=it.transform,h=Math.hypot(c,d)||it.height||8;nt++;
+   E(0,'TEXT',8,'TEXTO',10,N(x*f+ox),20,N(y*f),30,'0.0',40,N(h*.72*f),1,dxfTxt(it.str.trim()),50,N(Math.atan2(b,a)*180/Math.PI))}
+  ox+=(v.width+60)*f}
+ if(!np&&!nt)throw new Error('no se encontraron líneas ni textos en estas páginas (si es un plano escaneado, no tiene dibujo vectorial)');
+ const LY=[...lay],hdr=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$DWGCODEPAGE','3','ANSI_1252','9','$INSBASE','10','0.0','20','0.0','30','0.0','0','ENDSEC',
+  '0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB',
+  '0','TABLE','2','LAYER','70',String(LY.length),...LY.flatMap(l=>['0','LAYER','2',l,'70','0','62',l==='TEXTO'?'7':l.split('_')[1],'6','CONTINUOUS']),'0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES'];
+ const body=[...hdr,...out.map(String),'0','ENDSEC','0','EOF'];let s='';for(let i=0;i<body.length;i+=2)s+=body[i]+'\r\n'+body[i+1]+'\r\n';
+ return new Blob([s],{type:'application/dxf'})}
+async function doExport(){if(!S.doc||busy)return;const pages=xPages();if(!pages.length){toast('Revisa las páginas: no coincide ninguna.');return}const F=XFMT.find(x=>x[0]===XP.f),base=S.name.replace(/\.pdf$/i,'');
+ busy=true;$('#busy').classList.add('on');let blob;
+ try{blob=XP.f==='docx'?await toDocx(pages):XP.f==='xlsx'?await toXlsx(pages):XP.f==='pptx'?await toPptx(pages):XP.f==='mpp'?await toProject(pages):await toDxf(pages)}
+ catch(e){console.error(e);busy=false;setBusy('');toast('No se pudo exportar: '+(e.message||e));return}
+ busy=false;setBusy('');const mime={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',mpp:'application/xml',dxf:'application/dxf'}[XP.f];
+ await saveAs(new Blob([blob],{type:mime}),base+(XP.f==='mpp'?' (Project)':'')+F[2],mime)}
+
+const XNOTE={"docx": "<b>Texto editable</b> conserva las líneas, los tamaños y las negritas para que puedas corregirlo. <b>Páginas como imagen</b> queda idéntico al PDF, pero no se edita. Si el PDF es escaneado, usa Páginas como imagen.", "xlsx": "Cada página va a una hoja. Las columnas se detectan por la posición del texto y los números quedan como números, listos para sumar.", "pptx": "Una diapositiva por página, con la página en alta calidad. El tamaño de la diapositiva sigue al de la hoja.", "mpp": "Microsoft Project no permite que otros programas creen archivos .mpp. Evisual crea un <b>XML de Project</b>: ábrelo en Project (Archivo › Abrir › tipo XML) y guárdalo como .mpp. Las filas con fechas se vuelven tareas, con su inicio y su fin.", "dxf": "AutoCAD no permite que otros programas creen archivos .dwg. Evisual crea un <b>DXF</b>, que AutoCAD, BricsCAD, ZWCAD y DraftSight abren directamente; luego lo guardas como .dwg. Exporta líneas, curvas y textos a escala real. Un plano escaneado no tiene líneas que exportar."};
 
 /* ---------- second pane: two documents side by side ---------- */
 const B={doc:null,name:'',zoom:1,fit:true,bytes:null};let io2;const v2=$('#viewer2');
@@ -739,6 +1008,7 @@ function drawOv(n){const el=$(`.pg[data-n="${n}"]`,viewer);if(!el)return;const v
  $('svg',el).innerHTML=h}
 async function placeAt(n,[x,y]){const pl=S.place;
  if(pl.kind==='folio'){const s=folLabel(FOL.num,S.doc.numPages);await modify(async d=>{const f=(await famFont(d,FOL.fam,FOL.b,false)).f,tw=f.widthOfTextAtSize(s,FOL.size);drawFolio(d.getPage(n-1),f,s,x-tw/2,y-FOL.size/2)},`Folio "${s}" puesto en la página ${n}`);FOL.num++;if(S.tool==='folio')showPanel();return}
+ if(pl.kind==='img'&&objMode()){OBJ.want={n,last:true};if(pl.once)S.place=null}
  await modify(async d=>{const pg=d.getPage(n-1);
  if(pl.kind==='text')await drawTextBlock(d,pg,x,y)
  else{const im=await d.embedPng(pl.png);pg.drawImage(im,{x:x-pl.w/2,y:y-pl.h/2,width:pl.w,height:pl.h})}},pl.msg+' en la página '+n)}
@@ -749,7 +1019,7 @@ function parseRange(s){const o=new Set(),N=S.doc.numPages;s.split(/[,;\s]+/).for
 
 /* ---------- panels ---------- */
 function setHint(t){const h=$('#hint');h.textContent=t||'';h.classList.toggle('on',!!t)}
-function setTool(t){const was=S.tool;S.tool=t;S.place=null;S.draft=null;S.hover=null;S.calib=false;document.body.dataset.tool=t;$$('.tl').forEach(b=>b.classList.toggle('on',b.dataset.t===t));viewer.classList.toggle('cross',['measure','text','sign','stamp','folio','comment','crop','protect'].includes(t));if(t==='crop'&&S.doc&&!S.crop)cropDefault();setHint('');
+function setTool(t){const was=S.tool;clearSel();OBJ.want=null;S.tool=t;S.place=null;S.draft=null;S.hover=null;S.calib=false;document.body.dataset.tool=t;$$('.tl').forEach(b=>b.classList.toggle('on',b.dataset.t===t));viewer.classList.toggle('cross',['measure','sign','stamp','folio','comment','crop','protect'].includes(t));if(t==='crop'&&S.doc&&!S.crop)cropDefault();setHint('');
  if(S.doc&&(was==='pages')!==(t==='pages')){if(t!=='pages'&&S.fit)S.zoom=fitZ();layout()}else if(S.doc){for(let n=1;n<=S.doc.numPages;n++)drawOv(n);refreshTL()}syncSel();showPanel()}
 function showPanel(){const fn=PANELS[S.tool];if(!S.doc)return;panel.innerHTML=fn.h();fn.b&&fn.b();syncSel()}
 const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button data-v="${v}" class="${v===cur?'on':''}">${l}</button>`).join('')}</div>`;
@@ -853,13 +1123,16 @@ const GUIDE=[
  ['text','Editar texto','M5 6V4h14v2M12 4v16M9 20h6','Corrige texto existente o agrega texto nuevo.',
   ['Elige <b>Editar</b> y, en el panel, <b>Editar existente</b>.','Antes de tocar la hoja, elige letra, tamaño, color y estilo (negrita, cursiva, subrayado, centrado).','Haz clic en la línea que quieres cambiar, escribe y pulsa <kbd>Enter</kbd>. <kbd>Esc</kbd> cancela.','Para texto nuevo, cambia a <b>Agregar texto</b>, escríbelo en el panel y haz clic donde quieras colocarlo.'],
   'El texto original se elimina del PDF; no queda recuadro ni fondo blanco.'],
+ ['move','Mover y ajustar','M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3','Mueve firmas, sellos, imágenes y textos, y cambia su tamaño como en Word.',
+  ['Al colocar una firma o un sello, queda seleccionado con un marco azul: arrástralo para moverlo y usa las esquinas para agrandarlo o achicarlo.','En <b>Editar</b> elige <b>Mover</b> para seleccionar cualquier texto o imagen del PDF, incluso los que ya venían en el documento.','Con <b>Elegir imagen</b> insertas un logo o una foto, y luego la ajustas igual.','<b>Supr</b> borra lo seleccionado y <b>Esc</b> lo suelta. Con <b>Deshacer</b> vuelves al paso anterior.'],
+  'Los textos se mueven línea por línea y conservan su letra original. Las líneas y los dibujos del plano no se mueven.'],
  ['pages','Organizar páginas','M9 3h11v14H9zM5 7v14h11','Ordena, gira, duplica, inserta o extrae páginas.',
   ['Elige <b>Páginas</b>: verás todas las hojas en cuadrícula.','Arrastra una página para cambiarla de lugar. Haz clic para seleccionar varias.','Usa los botones del panel para girar, duplicar, eliminar, insertar una hoja en blanco u otro PDF, o extraer la selección.','Con <b>Unir</b> combinas varios PDF; cada documento se marca con un color para distinguirlo.','<b>Recortar</b> ajusta los márgenes de una o varias páginas.'],''],
  ['folio','Foliar','M5 9h14M4 15h14M10 3L8 21M16 3l-2 18','Numera las hojas como en un expediente.',
   ['Elige <b>Foliar</b> y el modo <b>Automático</b>.','Indica desde qué página empezar y el rango: <b>del folio</b> y <b>al folio</b>. Si dejas vacío el final, se folia hasta la última hoja.','Marca <b>de atrás hacia adelante</b> si la última página debe llevar el primer folio.','Elige formato (por ejemplo 045 o “cuarenta y cinco”), posición, letra especial (numerador, máquina de escribir, esténcil o sello), estilo y color.','En modo <b>Manual</b> eliges el número y haces clic en el punto exacto de la hoja.'],
   'La vista previa muestra cómo quedará el folio antes de aplicarlo.'],
  ['sign','Firmas y sellos','M3 18c3-1 4-9 6.5-9S9 16 11 16s3-4 4.5-4 1 3 3 3H21M3 21.5h18','Firma documentos y aplica sellos de revisión.',
-  ['En <b>Firmar</b>, dibuja tu firma, escríbela o carga una imagen escaneada (el fondo se vuelve transparente).','Haz clic en la hoja para colocarla. Puedes ponerla en varias páginas.','En <b>Sellos</b> eliges Aprobado, Revisado y otros, con fecha y responsable, o cargas tu propio sello.'],''],
+  ['En <b>Firmar</b>, dibuja tu firma, escríbela o carga una imagen escaneada (el fondo se vuelve transparente).','Haz clic en la hoja para colocarla. Queda seleccionada: arrástrala para moverla o usa las esquinas para cambiar su tamaño. Puedes ponerla en varias páginas.','En <b>Sellos</b> eliges Aprobado, Revisado y otros, con fecha y responsable, o cargas tu propio sello.'],''],
  ['header','Encabezado y marca de agua','M4 3h16v18H4zM4 7.5h16M4 16.5h16','Textos repetidos en todas las hojas.',
   ['En <b>Encabezado</b> escribe el texto izquierdo, central o derecho del encabezado y del pie.','Usa {n} para el número de página, {N} para el total, {fecha} y {archivo}.','En <b>Marca de agua</b> elige texto o imagen, orientación, opacidad y páginas.'],''],
  ['comment','Comentar y resaltar','M4 5h16v11H9l-5 4zM8 9h8M8 12h5','Notas y resaltados que se ven en cualquier lector de PDF.',
@@ -873,6 +1146,9 @@ const GUIDE=[
   ['En <b>Capas</b> enciende o apaga cada capa del plano.','<b>Consolidar capas</b> en modo <b>Sin pérdida</b> fija las capas visibles y elimina las ocultas, manteniendo la calidad vectorial.','<b>Rasterizar</b> convierte las hojas en imagen a la resolución que elijas.'],''],
  ['print','Imprimir y compartir','M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z','Cualquier papel, del A4 al rollo de plotter.',
   ['En <b>Imprimir</b> elige el papel (ISO, carta, ARCH, ANSI, rollos o personalizado), orientación, escala, color y calidad.','Al continuar se abre el cuadro de Windows para elegir la impresora.','<b>Compartir</b> abre el panel de Windows (correo, WhatsApp, Teams, OneDrive) o guarda una copia; puedes enviar una versión liviana.'],''],
+ ['export','Exportar','M14 3h7v7M21 3l-9 9M19 14v6H4V5h6','Convierte el PDF a Word, Excel, PowerPoint, Project o AutoCAD.',
+  ['Elige <b>Exportar</b>, el formato y, si quieres, las páginas (por ejemplo 1-3, 5).','<b>Word</b>: texto editable o páginas como imagen. <b>Excel</b>: cada página en una hoja, con columnas y números. <b>PowerPoint</b>: una diapositiva por página.','<b>Project</b>: Evisual crea un XML que Microsoft Project abre (Archivo › Abrir › tipo XML); luego lo guardas como .mpp. Las filas con fechas se vuelven tareas.','<b>AutoCAD</b>: Evisual crea un DXF a escala real (elige la escala y las unidades) que AutoCAD abre; luego lo guardas como .dwg.'],
+  'Los formatos .mpp y .dwg son cerrados: solo Project y AutoCAD pueden crearlos. Por eso Evisual entrega XML y DXF, que esos programas abren directamente.'],
  ['keys','Atajos de teclado','M4 6h16v12H4zM7 10h.01M11 10h.01M15 10h.01M7 14h10','Trabaja más rápido.',
   ['<kbd>Ctrl</kbd> <kbd>O</kbd> abrir · <kbd>Ctrl</kbd> <kbd>S</kbd> guardar · <kbd>Ctrl</kbd> <kbd>Mayús</kbd> <kbd>S</kbd> guardar como','<kbd>Ctrl</kbd> <kbd>P</kbd> imprimir · <kbd>Ctrl</kbd> <kbd>Z</kbd> deshacer','<kbd>Esc</kbd> cancela la acción en curso o cierra una ventana','<kbd>F1</kbd> abre esta guía'],'']];
 let gCur='start';
@@ -892,7 +1168,11 @@ view:{h:()=>{const g=S.ocg?.getGroups?.(),nl=g?Object.keys(g).length:0;return`<h
  <label class="btn pri full" for="fOpen">Abrir PDF</label><button class="btn full" id="vG">Ver la guía rápida</button><p class="note" style="margin:0 0 20px">También puedes arrastrar un PDF a la ventana.</p>
  <h3>¿Qué quieres hacer?</h3><div class="tools">${TOOLS.slice(1).map(t=>`<button data-t="${t[0]}">${ico(t[2])}${t[1]}<small>${t[3]}</small></button>`).join('')}</div>`},
  b:()=>{$('#vG').onclick=()=>openGuide();$('.tools',panel).onclick=e=>{const b=e.target.closest('button');b&&setTool(b.dataset.t)}}},
-text:{h:()=>{const add=TXT.mode==='add',AL=[['l','M4 6h16M4 10h10M4 14h16M4 18h10','Izquierda'],['c','M4 6h16M7 10h10M4 14h16M7 18h10','Centrado'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','Derecha']],al=add?TXT.al:TXT.ea;return`<h2>Texto</h2>${seg('tM',[['edit','Editar existente'],['add','Agregar texto']],TXT.mode)}
+text:{h:()=>{const add=TXT.mode==='add',AL=[['l','M4 6h16M4 10h10M4 14h16M4 18h10','Izquierda'],['c','M4 6h16M7 10h10M4 14h16M7 18h10','Centrado'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','Derecha']],al=add?TXT.al:TXT.ea;const SG=seg('tM',[['edit','Editar'],['add','Agregar'],['move','Mover']],TXT.mode);if(TXT.mode==='move')return`<h2>Texto e imágenes</h2>${SG}
+ <p class="lead">Toca un texto, una imagen, una firma o un sello en la hoja para seleccionarlo. Arrástralo para moverlo y usa las esquinas para cambiar su tamaño, como en Word.</p>
+ <div class="tip">Supr borra lo seleccionado y Esc lo suelta. Cada cambio se puede deshacer. Las líneas y los dibujos del plano no se mueven.</div>
+ <h3>Insertar imagen</h3><p class="note" style="margin:0 0 8px">Un logo, una foto o un croquis. Después de colocarla puedes moverla y cambiar su tamaño.</p>
+ <label class="btn full" for="tIF">Elegir imagen</label><input type="file" id="tIF" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>`;return`<h2>Texto</h2>${SG}
  <div id="tE" ${add?'hidden':''}><p class="lead">Elige abajo la letra y el estilo, toca una línea de texto en la hoja, escribe el cambio y pulsa Enter.</p><div class="tip">El texto original se elimina del PDF, sin dejar recuadro ni fondo. Esc cancela; si borras todo, la línea desaparece.</div>
   </div>
  <div id="tA" ${add?'':'hidden'}><p class="lead">Escribe tu texto, dale estilo y haz clic en la hoja donde quieras ponerlo.</p>
@@ -906,14 +1186,17 @@ text:{h:()=>{const add=TXT.mode==='add',AL=[['l','M4 6h16M4 10h10M4 14h16M4 18h1
  <label class="f"><span>Opacidad: <b id="tOv">${TXT.op}%</b></span><input type="range" id="tO" min="20" max="100" step="5" value="${TXT.op}"></label></div>
  <span class="note" style="margin:0">Vista previa</span><div class="fprev" style="place-items:stretch"><div id="tP"></div></div>
  ${add?'<div class="tip">Haz clic en la hoja para colocar el texto. Puedes poner varios; Esc para terminar.</div>':''}`},
- b:()=>{const prev=()=>{const P=$('#tP'),add=TXT.mode==='add',a=add?TXT.al:TXT.ea;P.textContent=add?(TXT.text||' '):'Texto editado';
+ b:()=>{const tMs=v=>{TXT.mode=v;S.place=null;clearSel();showPanel();viewer.classList.toggle('cross',v==='add');refreshTL()};
+  if(TXT.mode==='move'){onSeg('tM',tMs);viewer.classList.remove('cross');setHint('Toca un elemento para moverlo o cambiar su tamaño');
+   $('#tIF').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;try{const c=await imgCanvas(fl,false),w=Math.min(220,S.info?S.info.w*.4:220);S.place={...imgPlace(c,w,'Imagen insertada'),once:true};viewer.classList.add('cross');setHint('Clic en la hoja donde va la imagen')}catch(x){toast('No se pudo leer la imagen.')}};return}
+  const prev=()=>{const P=$('#tP'),add=TXT.mode==='add',a=add?TXT.al:TXT.ea;P.textContent=add?(TXT.text||' '):'Texto editado';
    P.style.cssText=`font-family:${famCss(TXT.fam)};font-weight:${TXT.b?700:400};font-style:${TXT.i?'italic':'normal'};font-size:${Math.min(30,Math.max(12,(add?TXT.size:(TXT.esz||12))*1.3))}px;line-height:${add?TXT.lh:1.25};color:${TXT.col};white-space:pre-wrap;text-align:${{l:'left',c:'center',r:'right'}[a]};opacity:${TXT.op/100};text-decoration:${[TXT.u?'underline':'',TXT.st?'line-through':''].join(' ').trim()||'none'};background:${TXT.hl?'rgba(255,214,0,.55)':add&&TXT.wb?'#fff':'transparent'};${TXT.col.toLowerCase()==='#ffffff'?'background:#3a3b40;':''}padding:4px 6px;overflow-wrap:anywhere`;
    TXT.styled=!add&&(TXT.b||TXT.i||TXT.u||TXT.st||TXT.hl||TXT.esz||TXT.ea!=='l'||TXT.fam!=='hv'||TXT.op<100||TXT.col!=='#16171a')};
   const up=()=>{prev();if(TXT.mode!=='add'){S.place=null;setHint('Toca una línea de texto para editarla');return}S.place=TXT.text.trim()?{kind:'text',msg:'Texto agregado'}:null;setHint(S.place?'Clic en la hoja para colocar el texto':'')};
   $('#tT').oninput=e=>{TXT.text=e.target.value;up()};$('#tS').onchange=e=>{if(TXT.mode==='add')TXT.size=+e.target.value;else TXT.esz=+e.target.value;up()};$('#tF').onchange=e=>{TXT.fam=e.target.value;up()};$('#tLh')&&($('#tLh').onchange=e=>{TXT.lh=+e.target.value;up()});$('#tO').oninput=e=>{TXT.op=+e.target.value;$('#tOv').textContent=TXT.op+'%';up()};
   const setC=c=>{TXT.col=c;$$('#tC button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));$('#tCc').value=c;up()};$('#tC').onclick=e=>{const b=e.target.closest('button');b&&setC(b.dataset.c)};$('#tCc').oninput=e=>setC(e.target.value);
   onSeg('tAl',v=>{if(TXT.mode==='add')TXT.al=v;else TXT.ea=v;up()});$('#tG').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;TXT[k]=!TXT[k];if(k==='hl'&&TXT.hl)TXT.wb=false;if(k==='wb'&&TXT.wb)TXT.hl=false;$$('#tG button').forEach(x=>x.classList.toggle('on',!!TXT[x.dataset.k]));up()};
-  onSeg('tM',v=>{TXT.mode=v;S.place=null;showPanel();viewer.classList.toggle('cross',v==='add');refreshTL()});viewer.classList.toggle('cross',TXT.mode==='add');up()}},
+  onSeg('tM',tMs);viewer.classList.toggle('cross',TXT.mode==='add');up()}},
 merge:{h:()=>`<h2>Combinar PDFs</h2><p class="lead">Agrega PDFs al final del documento. Cada archivo toma un color para que distingas sus páginas.</p>
  <label class="btn pri full" for="mF">Elegir PDFs para unir</label><input type="file" id="mF" accept="application/pdf,.pdf" multiple hidden>
  <h3>Documentos en este archivo</h3><div class="rows legend">${S.srcs.map((s,k)=>{const c=S.tags.filter(t=>t===k).length;return c?`<div class="row"><i style="background:${s.c}"></i><span>${esc(s.n)}</span><b>${c} pág.</b></div>`:''}).join('')}</div>
@@ -1060,6 +1343,15 @@ images:{h:()=>`<h2>Extraer imágenes</h2><p class="lead">Fotos, logos y gráfico
  <div class="imgs" id="imgs"><p class="note">Buscando imágenes…</p></div>
  <div id="iDl" hidden><label class="f" style="margin-top:14px"><span>Formato</span><select id="iFmt"><option value="png">PNG (sin pérdida)</option><option value="jpg">JPG (más liviano)</option></select></label><button class="btn pri full" id="iGo" disabled>Descargar seleccionadas</button></div>
  <p class="note">Toca la casilla para elegir. Toca la imagen para verla en grande.</p>`,b:()=>findImages()},
+export:{h:()=>`<h2>Exportar</h2><p class="lead">Convierte el PDF a archivos de Office, Project o AutoCAD. Todo se hace en tu equipo, sin subir el documento.</p>
+ <div class="xf" id="xF">${XFMT.map(([k,n,e,d])=>`<button data-f="${k}" class="${k===XP.f?'on':''}">${n}<small>${e} · ${d}</small></button>`).join('')}</div>
+ <label class="f"><span>Páginas</span><input id="xR" value="${esc(XP.range)}" placeholder="Todas · ej.: 1-3, 5"></label>
+ <div id="xO"></div><button class="btn pri full" id="xGo">Exportar</button><p class="note" id="xN"></p>`,
+ b:()=>{if(!XP.scale)XP.scale=S.scale||50;const up=()=>{const F=XFMT.find(x=>x[0]===XP.f);$$('#xF button').forEach(b=>b.classList.toggle('on',b.dataset.f===XP.f));
+   $('#xO').innerHTML=XP.f==='docx'?seg('xW',[['text','Texto editable'],['img','Páginas como imagen']],XP.wm):XP.f==='xlsx'?`<label class="chk" style="margin:0 0 12px"><input type="checkbox" id="xOne" ${XP.one?'checked':''}>Todo en una sola hoja</label>`:XP.f==='dxf'?`<div class="g2"><label class="f"><span>Escala del plano 1:</span><input id="xS" type="number" min="1" step="1" value="${XP.scale}"></label><label class="f"><span>Unidades</span><select id="xU">${[['m','Metros'],['cm','Centímetros'],['mm','Milímetros']].map(([v,l])=>`<option value="${v}" ${v===XP.unit?'selected':''}>${l}</option>`).join('')}</select></label></div>`:'';
+   $('#xGo').textContent='Exportar a '+F[1];$('#xN').innerHTML=XNOTE[XP.f];
+   if($('#xW'))onSeg('xW',v=>{XP.wm=v});if($('#xOne'))$('#xOne').onchange=e=>XP.one=e.target.checked;if($('#xS'))$('#xS').oninput=e=>XP.scale=Math.max(1,+e.target.value||1);if($('#xU'))$('#xU').onchange=e=>XP.unit=e.target.value};
+  $('#xF').onclick=e=>{const b=e.target.closest('button');if(b){XP.f=b.dataset.f;up()}};$('#xR').oninput=e=>XP.range=e.target.value;$('#xGo').onclick=doExport;up()}},
 sign:{h:()=>`<h2>Firmar</h2><p class="lead">Dibuja, escribe o carga tu firma escaneada, y colócala con un clic sobre la hoja.</p>
  ${seg('sM',[['draw','Dibujar'],['type','Escribir'],['img','Cargar']],SIGN.mode)}
  <div id="sImg" ${SIGN.mode!=='img'?'hidden':''}><img class="upl" id="sIP" alt="Vista previa de la firma" ${SIGN.img?`src="${SIGN.img.toDataURL()}"`:''}><div class="g2"><label class="btn" for="sIF">Elegir imagen</label><label class="chk" style="font-size:14px"><input type="checkbox" id="sIB" checked>Quitar fondo</label></div><input type="file" id="sIF" accept="image/png,image/jpeg,image/webp" hidden></div>
@@ -1147,7 +1439,7 @@ function signBind(){const pad=$('#sPad'),px=pad.getContext('2d');let drawing=fal
  $('#sC').onclick=()=>{if(SIGN.mode==='img'){SIGN.img=null;$('#sIP').src=''}else if(SIGN.mode==='draw')clear();else{$('#sN').value='';typed()}S.place=null;setHint('');$('#sTip').innerHTML=''};
  $('#sU').onclick=()=>{let c;if(SIGN.mode==='draw'){if(!SIGN.drawn){toast('Dibuja tu firma primero.');return}c=document.createElement('canvas');c.width=660;c.height=260;ink(c.getContext('2d'),SIGN.col)}else if(SIGN.mode==='img'){if(!SIGN.img){toast('Elige primero una imagen de tu firma.');return}c=SIGN.img}else{if(!SIGN.name.trim()){toast('Escribe tu nombre.');return}c=prev}
   const cg=SIGN.cargo.trim();if(cg)c=withCargo(c,cg,SIGN.col);
-  S.place=imgPlace(c,170,cg?'Firma con cargo colocada':'Firma colocada');$('#sTip').innerHTML='<div class="tip">Ahora haz clic en la hoja donde va la firma. Esc para terminar.</div>';setHint('Clic en la hoja para firmar')}}
+  S.place=imgPlace(c,170,cg?'Firma con cargo colocada':'Firma colocada');$('#sTip').innerHTML='<div class="tip">Haz clic en la hoja donde va la firma. Luego puedes arrastrarla para moverla o usar las esquinas para cambiar su tamaño. Esc para terminar.</div>';setHint('Clic en la hoja para firmar')}}
 const STAMPS=[['APROBADO','#1d7a46'],['REVISADO','#2346c8'],['PARA CONSTRUCCIÓN','#e8471c'],['RECHAZADO','#c62828'],['CONFIDENCIAL','#3d3f45'],['COPIA CONTROLADA','#8a5a00']];
 async function stampCanvas(i){const [t,col]=STAMPS[i],c=document.createElement('canvas');c.width=640;c.height=230;const x=c.getContext('2d');try{await document.fonts.load('700 60px "Inter Tight"')}catch(e){}
  x.strokeStyle=col;x.fillStyle=col;x.lineWidth=9;x.beginPath();x.roundRect(10,10,620,210,26);x.stroke();x.lineWidth=3;x.beginPath();x.roundRect(26,26,588,178,16);x.stroke();
@@ -1180,7 +1472,7 @@ function stripOC(src,hidden){let out='',seg=0,i=0,ops=[],drop=0;const n=src.leng
   else out+=src.slice(seg,i);
   seg=i;ops=[]}
  if(!drop)out+=src.slice(seg);return out}
-async function streamBytes(st){if(!(st instanceof L.PDFRawStream))return st.getContents?st.getContents():null;const f=st.dict.lookup(L.PDFName.of('Filter')),fn=f instanceof L.PDFArray?(f.size()===1?f.get(0):null):f;if(!f)return st.contents;if(fn&&fn.toString()==='/FlateDecode'&&!st.dict.has(L.PDFName.of('DecodeParms')))return inflate(st.contents);return null}
+async function streamBytes(st){if(!(st instanceof L.PDFRawStream))return st.getContents?st.getContents():null;const f=st.dict.lookup(L.PDFName.of('Filter')),fn=f instanceof L.PDFArray?(f.size()===1?f.get(0):null):f;if(!f)return st.contents;if(fn&&fn.toString()==='/FlateDecode'&&!st.dict.has(L.PDFName.of('DecodeParms')))return inflate(st.contents);try{if(L.decodePDFRawStream)return L.decodePDFRawStream(st).decode()}catch(e){}return null}
 async function vectorFlatten(bytes,jpg){const d=await L.PDFDocument.load(bytes,{ignoreEncryption:true}),cx=d.context,PN=L.PDFName.of,stat={cut:0,gc:0,img:0,pages:0};
  const g=S.ocg?.getGroups?.()||{},hidNum=new Set(Object.entries(g).filter(([,x])=>!x.visible).map(([id])=>parseInt(id)));
  for(const pg of d.getPages()){const res=pg.node.Resources(),props=res&&res.lookup(PN('Properties')),hid=new Set();
@@ -1302,8 +1594,8 @@ const openM=id=>{$('#'+id).classList.add('on');$('#'+id+' [data-close]').focus()
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))m.classList.remove('on')}));
 const NAT=window.evisualNative||null;
 const natHandle=(path,name)=>({name,nativePath:path,createWritable:async()=>{let blob;return{write:async b=>{blob=b},close:async()=>NAT.writeFile(path,new Uint8Array(await blob.arrayBuffer()))}}});
-const APP_V=(NAT&&NAT.version)||'1.0.9',UPURL='version.json';
-const NOTES=[{v:'1.0.9',d:'2026-11-28',n:["Firmas: elige el color de la firma (azul tinta, negro, azul, rojo, verde, morado u otro)", "Firmas: cargo opcional debajo de la firma, solo aparece si lo escribes", "Evisual recuerda tu color y tu cargo para la próxima firma"]},{v:'1.0.8',d:'2026-11-27',n:["Nueva versión portable para Windows: un solo .exe que se abre sin instalar (ideal para USB o equipos sin permisos)", "La portable también se actualiza: busca versiones nuevas al abrir, las descarga en segundo plano y reemplaza el .exe al cerrar o al pulsar Reiniciar ahora"]},{v:'1.0.7',d:'2026-11-27',n:['Extraer imágenes: elige con casillas cuáles descargar, con Seleccionar todas y Ninguna', 'Varias imágenes se guardan juntas en una carpeta (o en un ZIP en la web), en PNG o JPG', 'Foliar: márgenes horizontal y vertical en mm, con vista de la ubicación en la hoja']},{v:'1.0.6',d:'2026-11-27',n:['Actualizaciones automáticas sin asistente: se instalan en silencio, sin pulsar Instalar ni Finish, y Evisual se vuelve a abrir solo', 'Busca versiones nuevas al abrir y cada 3 horas, y descarga solo lo que cambió', 'Aviso discreto con Reiniciar ahora o Más tarde; si eliges Más tarde, se instala al cerrar Evisual']},{v:'1.0.5',d:'2026-11-27',n:['El panel de opciones de la derecha se puede ocultar y volver a mostrar con un botón; Evisual recuerda tu preferencia', 'Al ocultarlo, el documento aprovecha todo el ancho']},{v:'1.0.4',d:'2026-11-27',n:['Corregido: los folios con letra de máquina de escribir salían vacíos. Ahora las letras se incrustan completas', 'Nueva opción de ceros a la izquierda: completar a 3–7 dígitos o anteponer siempre 0, 00 o 000 (ej. 0005000)', 'Formatos de folio más claros: número, número de total, número y en letras, o solo en letras']},{v:'1.0.3',d:'2026-11-27',n:['Guía rápida integrada: botón Ayuda y tecla F1, con pasos para cada herramienta', 'Se quitaron los documentos de ejemplo de la app', 'La vista dividida abre otra pestaña o una copia del documento actual']},{v:'1.0.2',d:'2026-11-27',n:['Editar texto ya no deja fondo blanco: el texto original se elimina del PDF', 'Al editar: negrita, cursiva, subrayado, tachado, resaltado, tamaño y centrado', 'Más de 20 tipos de letra, incluidas Roboto, Open Sans, Montserrat, Poppins, Merriweather y Playfair Display', 'Foliar por rango de numeración (del folio X al Y), desde cualquier página y de atrás hacia adelante', 'Folios con el número en letras y letras especiales: numerador, máquina de escribir, esténcil y sello']},{v:'1.0.1',d:'2026-11-27',n:['Evisual abre en una pantalla de inicio limpia, sin documento de ejemplo','Cerrar la última pestaña vuelve al inicio','Los ejemplos siguen disponibles desde el inicio']},{v:'1.0.0',d:'2026-11-27',n:['Pestañas para trabajar con varios documentos','Edición de texto existente y texto nuevo con fuentes, colores y alineación','Firmas y sellos dibujados, escritos o desde imagen','Organizar páginas: arrastrar, duplicar, rotar, insertar, extraer y recortar','Foliado automático o manual con diseño de fuente y estilo','Encabezado, pie de página y marcas de agua','Comentarios y resaltado','Protección con contraseña, permisos, censura y limpieza de metadatos','Consolidación de capas sin pérdida','Medición de distancias y áreas en planos','Impresión en cualquier formato: ISO A y B, carta, ARCH, ANSI y rollos de plotter','Vista dividida, tema claro u oscuro, funciona sin conexión']}];
+const APP_V=(NAT&&NAT.version)||'1.1.0',UPURL='version.json';
+const NOTES=[{v:'1.1.0',d:'2026-11-29',n:["Mover y ajustar: arrastra firmas, sellos, imágenes y textos a otro lugar, y cambia su tamaño desde las esquinas, como en Word", "En Editar › Mover y ajustar también puedes mover textos e imágenes que ya trae el PDF, insertar una imagen y borrar elementos con Supr", "Nueva herramienta Exportar: Word (texto editable o páginas como imagen), Excel (tablas con números), PowerPoint (una diapositiva por página)", "Exportar a Project (XML que abre MS Project) para cronogramas, y a AutoCAD (DXF a escala real, que se guarda como DWG)"]},{v:'1.0.9',d:'2026-11-28',n:["Firmas: elige el color de la firma (azul tinta, negro, azul, rojo, verde, morado u otro)", "Firmas: cargo opcional debajo de la firma, solo aparece si lo escribes", "Evisual recuerda tu color y tu cargo para la próxima firma"]},{v:'1.0.8',d:'2026-11-27',n:["Nueva versión portable para Windows: un solo .exe que se abre sin instalar (ideal para USB o equipos sin permisos)", "La portable también se actualiza: busca versiones nuevas al abrir, las descarga en segundo plano y reemplaza el .exe al cerrar o al pulsar Reiniciar ahora"]},{v:'1.0.7',d:'2026-11-27',n:['Extraer imágenes: elige con casillas cuáles descargar, con Seleccionar todas y Ninguna', 'Varias imágenes se guardan juntas en una carpeta (o en un ZIP en la web), en PNG o JPG', 'Foliar: márgenes horizontal y vertical en mm, con vista de la ubicación en la hoja']},{v:'1.0.6',d:'2026-11-27',n:['Actualizaciones automáticas sin asistente: se instalan en silencio, sin pulsar Instalar ni Finish, y Evisual se vuelve a abrir solo', 'Busca versiones nuevas al abrir y cada 3 horas, y descarga solo lo que cambió', 'Aviso discreto con Reiniciar ahora o Más tarde; si eliges Más tarde, se instala al cerrar Evisual']},{v:'1.0.5',d:'2026-11-27',n:['El panel de opciones de la derecha se puede ocultar y volver a mostrar con un botón; Evisual recuerda tu preferencia', 'Al ocultarlo, el documento aprovecha todo el ancho']},{v:'1.0.4',d:'2026-11-27',n:['Corregido: los folios con letra de máquina de escribir salían vacíos. Ahora las letras se incrustan completas', 'Nueva opción de ceros a la izquierda: completar a 3–7 dígitos o anteponer siempre 0, 00 o 000 (ej. 0005000)', 'Formatos de folio más claros: número, número de total, número y en letras, o solo en letras']},{v:'1.0.3',d:'2026-11-27',n:['Guía rápida integrada: botón Ayuda y tecla F1, con pasos para cada herramienta', 'Se quitaron los documentos de ejemplo de la app', 'La vista dividida abre otra pestaña o una copia del documento actual']},{v:'1.0.2',d:'2026-11-27',n:['Editar texto ya no deja fondo blanco: el texto original se elimina del PDF', 'Al editar: negrita, cursiva, subrayado, tachado, resaltado, tamaño y centrado', 'Más de 20 tipos de letra, incluidas Roboto, Open Sans, Montserrat, Poppins, Merriweather y Playfair Display', 'Foliar por rango de numeración (del folio X al Y), desde cualquier página y de atrás hacia adelante', 'Folios con el número en letras y letras especiales: numerador, máquina de escribir, esténcil y sello']},{v:'1.0.1',d:'2026-11-27',n:['Evisual abre en una pantalla de inicio limpia, sin documento de ejemplo','Cerrar la última pestaña vuelve al inicio','Los ejemplos siguen disponibles desde el inicio']},{v:'1.0.0',d:'2026-11-27',n:['Pestañas para trabajar con varios documentos','Edición de texto existente y texto nuevo con fuentes, colores y alineación','Firmas y sellos dibujados, escritos o desde imagen','Organizar páginas: arrastrar, duplicar, rotar, insertar, extraer y recortar','Foliado automático o manual con diseño de fuente y estilo','Encabezado, pie de página y marcas de agua','Comentarios y resaltado','Protección con contraseña, permisos, censura y limpieza de metadatos','Consolidación de capas sin pérdida','Medición de distancias y áreas en planos','Impresión en cualquier formato: ISO A y B, carta, ARCH, ANSI y rollos de plotter','Vista dividida, tema claro u oscuro, funciona sin conexión']}];
 const UP={st:'idle',last:null,remote:null,reg:null};
 const tm=d=>d?d.toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'todavía no';
 const vnum=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);
@@ -1390,10 +1682,10 @@ async function saveMany(files,base){if(!files.length)return;if(files.length===1)
  if(TOP&&window.showDirectoryPicker){try{const d=await showDirectoryPicker({mode:'readwrite'});for(const f of files){const w=await (await d.getFileHandle(f.name,{create:true})).createWritable();await w.write(f.blob);await w.close()}toast(`Se guardaron ${files.length} imágenes en la carpeta ${d.name}`);return}catch(e){if(e.name==='AbortError')return}}
  setBusy('Preparando el ZIP…');const z=await makeZip(files);setBusy('');return saveAs(z,base+'.zip','application/zip')}
 let CDL=null;try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{CDL=d}).catch(()=>{})}catch(e){}
-function saveAs(data,name,type){if(NAT){const bl=data instanceof Blob?data:new Blob([data],{type:type||'application/pdf'}),k=/\.png$/i.test(name)?'png':/\.jpe?g$/i.test(name)?'jpg':/\.zip$/i.test(name)?'zip':'pdf';return NAT.saveDialog(name,k).then(async fp=>{if(!fp)return null;await NAT.writeFile(fp,new Uint8Array(await bl.arrayBuffer()));const nm=fp.split(/[\\/]/).pop();toast('Guardado: '+nm);return natHandle(fp,nm)}).catch(e=>{toast('No se pudo guardar: '+(e.message||e));return false})}
+function saveAs(data,name,type){if(NAT){const bl=data instanceof Blob?data:new Blob([data],{type:type||'application/pdf'}),k=((name.match(/\.([a-z0-9]+)$/i)||[,'pdf'])[1]).toLowerCase().replace('jpeg','jpg');return NAT.saveDialog(name,k).then(async fp=>{if(!fp)return null;await NAT.writeFile(fp,new Uint8Array(await bl.arrayBuffer()));const nm=fp.split(/[\\/]/).pop();toast('Guardado: '+nm);return natHandle(fp,nm)}).catch(e=>{toast('No se pudo guardar: '+(e.message||e));return false})}
  if(!TOP&&CDL){const bl=data instanceof Blob?data:new Blob([data],{type:type||'application/pdf'});return CDL.save({filename:name,data:bl}).then(()=>{toast('Guardado: '+name);return true}).catch(e=>{if(e&&e.code==='declined')return null;toast('No se pudo guardar el archivo.');return false})}type=type||'application/pdf';const blob=data instanceof Blob?data:new Blob([data],{type}),ext=(name.match(/\.[a-z0-9]+$/i)||['.pdf'])[0];
  const dl=()=>{try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast('Guardado en Descargas: '+name);return true}catch(e){toast('No se pudo guardar el archivo.');return false}};
- if(TOP&&window.showSaveFilePicker)return showSaveFilePicker({suggestedName:name,types:[{description:type==='application/pdf'?'Documento PDF':type==='application/zip'?'Archivo ZIP':'Imagen',accept:{[type]:[ext]}}]}).then(async h=>{const w=await h.createWritable();await w.write(blob);await w.close();toast('Guardado: '+h.name);return h}).catch(e=>e.name==='AbortError'?null:dl());
+ if(TOP&&window.showSaveFilePicker)return showSaveFilePicker({suggestedName:name,types:[{description:({'.pdf':'Documento PDF','.zip':'Archivo ZIP','.docx':'Documento de Word','.xlsx':'Libro de Excel','.pptx':'Presentación de PowerPoint','.xml':'XML de Project','.dxf':'Dibujo DXF'})[ext.toLowerCase()]||'Imagen',accept:{[type]:[ext]}}]}).then(async h=>{const w=await h.createWritable();await w.write(blob);await w.close();toast('Guardado: '+h.name);return h}).catch(e=>e.name==='AbortError'?null:dl());
  return Promise.resolve(dl())}
 const pdfName=()=>/\.pdf$/i.test(S.name)?S.name:S.name+'.pdf';
 function markSaved(){S.dirty=false;drawTabs()}

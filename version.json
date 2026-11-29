@@ -1,7 +1,17 @@
 {
-  "version": "1.0.9",
-  "date": "2026-11-28",
+  "version": "1.1.0",
+  "date": "2026-11-29",
   "notes": [
+    {
+      "v": "1.1.0",
+      "d": "2026-11-29",
+      "n": [
+        "Mover y ajustar: arrastra firmas, sellos, imágenes y textos a otro lugar, y cambia su tamaño desde las esquinas, como en Word",
+        "En Editar › Mover y ajustar también puedes mover textos e imágenes que ya trae el PDF, insertar una imagen y borrar elementos con Supr",
+        "Nueva herramienta Exportar: Word (texto editable o páginas como imagen), Excel (tablas con números), PowerPoint (una diapositiva por página)",
+        "Exportar a Project (XML que abre MS Project) para cronogramas, y a AutoCAD (DXF a escala real, que se guarda como DWG)"
+      ]
+    },
     {
       "v": "1.0.9",
       "d": "2026-11-28",
