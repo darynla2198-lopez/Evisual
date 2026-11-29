@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compila el APK de Evisual y lo firma con la llave de la app.
-# Necesita: ANDROID_HOME (o ANDROID_SDK_ROOT), KS_B64 (llave en base64) y KS_PASS.
+# Necesita: ANDROID_HOME (o ANDROID_SDK_ROOT), KS_FILE (llave PKCS12, alias evisual) y KS_PASS.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 B="$ROOT/android-build"
@@ -13,9 +13,8 @@ BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
 IN=app/build/outputs/apk/release/app-release-unsigned.apk
 mkdir -p "$ROOT/dist"
 "$BT/zipalign" -p -f 4 "$IN" /tmp/evisual-aligned.apk
-echo "$KS_B64" | base64 -d > /tmp/evisual.jks
-"$BT/apksigner" sign --ks /tmp/evisual.jks --ks-key-alias evisual --ks-pass env:KS_PASS --key-pass env:KS_PASS \
+"$BT/apksigner" sign --ks "$KS_FILE" --ks-type PKCS12 --ks-key-alias evisual --ks-pass env:KS_PASS --key-pass env:KS_PASS \
   --out "$ROOT/dist/Evisual-Android-$V.apk" /tmp/evisual-aligned.apk
-rm -f /tmp/evisual.jks
+rm -f "$KS_FILE"
 "$BT/apksigner" verify --print-certs "$ROOT/dist/Evisual-Android-$V.apk" | head -3
 ls -la "$ROOT/dist/Evisual-Android-$V.apk"

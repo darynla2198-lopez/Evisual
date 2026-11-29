@@ -52,18 +52,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Preparar el proyecto Android
         run: bash android-build/prepare.sh
       - name: Compilar y firmar el APK
         env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_SIGNING_PHRASE: ${{ secrets.ANDROID_SIGNING_PHRASE }}
         run: |
-          if [ -z "$KS_B64" ]; then
-            echo "::warning::Falta la llave de firma (ANDROID_KEYSTORE_B64). Se firma con una llave de prueba y el APK no se publica."
-            export KS_PASS=prueba-$RANDOM$RANDOM
-            keytool -genkeypair -keystore /tmp/prueba.jks -storetype JKS -alias evisual -keyalg RSA -keysize 2048 -validity 30 -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Evisual prueba"
-            export KS_B64=$(base64 -w0 /tmp/prueba.jks)
+          export KS_FILE=/tmp/evisual.p12 KS_PASS=evisual-$RANDOM$RANDOM
+          if [ -n "$ANDROID_SIGNING_PHRASE" ]; then
+            pip install -q pycryptodome==3.23.0 cryptography==50.0.1
+            python3 android-build/signing-key.py "$KS_FILE" "$KS_PASS"
+          else
+            echo "::warning::Falta el secreto ANDROID_SIGNING_PHRASE. Se firma con una llave de prueba y el APK no se publica."
+            keytool -genkeypair -keystore "$KS_FILE" -storetype PKCS12 -alias evisual -keyalg RSA -keysize 2048 -validity 30 -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Evisual prueba"
             echo "TEST_KEY=1" >> "$GITHUB_ENV"
           fi
           bash android-build/build.sh
