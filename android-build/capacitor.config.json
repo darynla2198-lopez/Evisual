@@ -1,0 +1,9 @@
+{
+  "appId": "com.evisual.app",
+  "appName": "Evisual",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#ffffff"
+  }
+}

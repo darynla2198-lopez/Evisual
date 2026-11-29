@@ -1,2 +1,6 @@
 node_modules/
 dist/
+android-build/node_modules/
+android-build/www/
+android-build/android/
+android-build/package-lock.json
