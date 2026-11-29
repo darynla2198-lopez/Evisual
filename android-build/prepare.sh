@@ -8,6 +8,9 @@ V=$(node -p "require('$ROOT/package.json').version")
 IFS=. read -r MA MI PA <<< "$V"
 CODE=$((MA * 10000 + MI * 100 + PA))
 
+if command -v magick >/dev/null; then convert(){ magick "$@"; }; identify(){ magick identify "$@"; }; fi
+command -v convert >/dev/null || command -v magick >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick; }
+
 cd "$B"
 rm -rf www android
 mkdir -p www
