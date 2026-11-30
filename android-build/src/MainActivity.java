@@ -9,5 +9,9 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(EvisualPlugin.class);
         super.onCreate(savedInstanceState);
+        // Evisual ya ajusta sus tamaños; si Android agranda la letra del sistema, la barra superior se encima.
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().getSettings().setTextZoom(100);
+        }
     }
 }
