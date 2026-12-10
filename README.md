@@ -18,7 +18,7 @@ Con GitHub Pages activado, Evisual está en `https://darynla2198-lopez.github.io
 ## Funciones
 
 - **Archivos**: abrir varios PDFs en pestañas, Guardar (Ctrl+S) sobre el mismo archivo, Guardar como (Mayús + clic o Ctrl+Mayús+S), aviso de cambios sin guardar, abrir PDFs con contraseña en modo lectura.
-- **Ver**: miniaturas que se pueden ocultar, zoom, vista dividida con dos documentos, tema claro, oscuro o automático.
+- **Ver**: miniaturas que se pueden ocultar, zoom (botones, Ctrl + rueda o pellizco con dos dedos), vista dividida con dos documentos, tema claro, oscuro o automático.
 - **Editar**: texto existente (se reemplaza de verdad, sin recuadros) y texto nuevo, con más de 20 tipos de letra, negrita, cursiva, subrayado, tachado, tamaños, colores y alineación; comentarios y resaltado.
 - **Páginas**: arrastrar para ordenar, duplicar, girar, insertar, extraer, eliminar y recortar; unir PDFs con un color por documento.
 - **Ingeniería**: foliado automático (por rango de numeración, desde cualquier página o de atrás hacia adelante) o manual, con número en letras y letras especiales de numerador, máquina de escribir, esténcil y sello, encabezado y pie, marcas de agua, medición de distancias y áreas a escala, capas con consolidación sin pérdida.

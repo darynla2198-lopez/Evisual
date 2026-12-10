@@ -1,7 +1,16 @@
 {
-  "version": "1.1.2",
-  "date": "2026-11-30",
+  "version": "1.1.3",
+  "date": "2026-12-10",
   "notes": [
+    {
+      "v": "1.1.3",
+      "d": "2026-12-10",
+      "n": [
+        "Zoom con Ctrl + rueda del mouse o pellizco del touchpad (Windows)",
+        "Zoom con dos dedos en pantallas táctiles y en Android",
+        "El zoom se centra en el punto señalado, también en la vista dividida"
+      ]
+    },
     {
       "v": "1.1.2",
       "d": "2026-11-30",

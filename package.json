@@ -1,7 +1,7 @@
 {
   "name": "evisual",
   "productName": "Evisual",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "Editor de PDF para planos y documentos.",
   "main": "desktop/main.js",
   "author": "Evisual",
